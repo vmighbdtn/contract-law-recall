@@ -54,16 +54,16 @@ let cur=null;let lastAns='';
 const k=(l,m,i)=>l+'|'+m+'|'+i;
 function st(l,m,i){const q=k(l,m,i);if(cur&&cur.review)return cur.rs[q]||{streak:0,seen:false};return S[q]||{streak:0,seen:false}}
 S._m=S._m||{};S._s=S._s||{};S._r=S._r||{};
-const sk=(l,i)=>l+'|'+i;const act=(l,i)=>!S._r[sk(l,i)];const nAct=l=>DATA[l].cards.filter((_,i)=>act(l,i)).length;const nRes=l=>DATA[l].cards.length-nAct(l);
+const sk=(l,i)=>l+'|'+i;const act=(l,i)=>!S._r[sk(l,i)];const nAct=l=>DATA[l].cards.filter((_,i)=>act(l,i)).length;const nRes=l=>DATA[l].cards.length-nAct(l);const MM=()=>cur.m+(cur.star?'*':'');const isS=m=>m.endsWith('*');
 function starred(l){const r=[];DATA[l].cards.forEach((_,i)=>{if(S._s[sk(l,i)]&&act(l,i))r.push(i)});return r}
 function toggleStar(){const q=sk(cur.l,cur.card);if(S._s[q])delete S._s[q];else{if(!confirm('Are you sure you want to star "'+DATA[cur.l].cards[cur.card].n+'"?'))return;S._s[q]=1}save();const b=document.getElementById('starbtn');if(b)b.textContent=S._s[q]?'★ Starred':'☆ Star'}
 function unstar(l,i){delete S._s[sk(l,i)];save();starSetup(l)}
 function starSetup(l){cur=null;const st_=starred(l);
 if(!st_.length){app.innerHTML=`<div class="card"><div class="big">No starred cards in this lecture yet.</div><p>Tap ☆ Star on any card while studying.</p><button onclick="home()">Back</button></div>`;return}
 const lst=st_.map(i=>`<li><b>${esc(DATA[l].cards[i].n)}</b> <button class="g" style="padding:4px 10px;font-size:13px" onclick="unstar(${l},${i})">Unstar</button></li>`).join('');
-app.innerHTML=`<div class="card"><button class="g" onclick="home()">← Lectures</button><div class="big">★ Starred – ${esc(DATA[l].title)}</div><ul>${lst}</ul><button onclick="starBegin(${l},'n2p')">Test: name → principle</button><button onclick="starBegin(${l},'p2n')">Test: principle → name</button></div>`}
+app.innerHTML=`<div class="card"><button class="g" onclick="home()">← Lectures</button><div class="big">★ Starred – ${esc(DATA[l].title)}</div><ul>${lst}</ul><button style="background:#d4a017" onclick="setup(${l},'n2p',false,true)">★ Study starred: name → principle</button><button style="background:#d4a017" onclick="setup(${l},'p2n',false,true)">★ Study starred: principle → name</button></div>`}
 function starBegin(l,m){cur={l,m,review:true,rs:{},batch:starred(l),card:null};next()}
-function setS(key,streak,dm){if(dm){S._m[key]=Math.max(0,(S._m[key]||0)+dm)}if(cur&&cur.review)cur.rs[key]={streak,seen:true};else S[key]={streak,seen:true}}
+function setS(key,streak,dm){if(dm){const mk=key.replace('*','');S._m[mk]=Math.max(0,(S._m[mk]||0)+dm)}if(cur&&cur.review)cur.rs[key]={streak,seen:true};else S[key]={streak,seen:true}}
 function missed(l,m){const r=[];DATA[l].cards.forEach((_,i)=>{const n=S._m[k(l,m,i)]||0;if(n>0&&act(l,i))r.push([i,n])});r.sort((a,b)=>b[1]-a[1]);return r}
 function rvSetup(l,m){cur={l,m,batch:null,card:null,review:false,rs:{}};const ms=missed(l,m);
 if(!ms.length){app.innerHTML=`<div class="card"><div class="big">No missed cards yet in this lecture.</div><button onclick="home()">Back</button></div>`;return}
@@ -72,15 +72,15 @@ let b=[10,20].filter(n=>n<ms.length).map(n=>`<button onclick="rvBegin(${n})">Top
 app.innerHTML=`<div class="card"><button class="g" onclick="home()">← Lectures</button><div class="big">Missed cards – ${esc(DATA[l].title)}</div><div class="lbl">Most missed first · ${ms.length} cards</div><ul>${lst}</ul>${b}<button class="ok" onclick="rvBegin(${ms.length})">Review all ${ms.length}</button></div>`}
 function rvBegin(n){const ms=missed(cur.l,cur.m).slice(0,n);cur.review=true;cur.rs={};cur.batch=ms.map(x=>x[0]);cur.card=null;next()}
 function pileOf(s){if(s.streak>=2)return 'done';if(!s.seen)return 'new';return s.streak==1?'almost':'practice'}
-function counts(l,m){const c={new:0,practice:0,almost:0,done:0};DATA[l].cards.forEach((_,i)=>{if(act(l,i))c[pileOf(st(l,m,i))]++});return c}
+function counts(l,m){const c={new:0,practice:0,almost:0,done:0};DATA[l].cards.forEach((_,i)=>{if(act(l,i)&&(!isS(m)||S._s[sk(l,i)]))c[pileOf(st(l,m,i))]++});return c}
 function home(){cur=null;try{speechSynthesis.cancel()}catch(e){}let h='';
-DATA.forEach((L,l)=>{const c=counts(l,'n2p'),c2=counts(l,'p2n');
+DATA.forEach((L,l)=>{const c=counts(l,'n2p'),c2=counts(l,'p2n'),sc1=counts(l,'n2p*'),sc2=counts(l,'p2n*'),ns=starred(l).length;
 h+=`<div class="card"><div class="row"><b>${esc(L.title)}</b><span>${nAct(l)} cards${nRes(l)?' · '+nRes(l)+' in reserve':''}</span></div>
 <div class="lbl">Case name → what it proves</div>${pl(c,nAct(l)||1)}
-<button onclick="setup(${l},'n2p')">Study: name → principle</button><button class="r" onclick="rvSetup(${l},'n2p')">Review missed: name→principle (${missed(l,'n2p').length})</button>
+<button onclick="setup(${l},'n2p')">Study: name → principle</button><button class="r" onclick="rvSetup(${l},'n2p')">Review missed: name→principle (${missed(l,'n2p').length})</button>${ns?`<div class="lbl" style="margin-top:8px">★ Starred only (${ns})</div>${pl(sc1,ns)}<button style="background:#d4a017" onclick="setup(${l},'n2p',false,true)">★ Study starred: name → principle</button>`:'<div class="lbl" style="margin-top:8px">★ Starred only – no starred cards yet</div>'}
 <hr style="border:0;border-top:1px solid #dde;margin:14px 0">
 <div class="lbl">What it proves → case name</div>${pl(c2,nAct(l)||1)}
-<button onclick="setup(${l},'p2n')">Study: principle → name</button><button class="r" onclick="rvSetup(${l},'p2n')">Review missed: principle→name (${missed(l,'p2n').length})</button>
+<button onclick="setup(${l},'p2n')">Study: principle → name</button><button class="r" onclick="rvSetup(${l},'p2n')">Review missed: principle→name (${missed(l,'p2n').length})</button>${ns?`<div class="lbl" style="margin-top:8px">★ Starred only (${ns})</div>${pl(sc2,ns)}<button style="background:#d4a017" onclick="setup(${l},'p2n',false,true)">★ Study starred: principle → name</button>`:'<div class="lbl" style="margin-top:8px">★ Starred only – no starred cards yet</div>'}
 <hr style="border:0;border-top:1px solid #dde;margin:14px 0">
 <button style="background:#d4a017" onclick="starSetup(${l})">★ Starred (${starred(l).length})</button><button class="g" onclick="allSetup(${l})">📋 All cases / reserve</button><button class="g" onclick="reset(${l})">Reset lecture</button></div>`});
 h+=`<div class="card" style="font-size:13px">Rules: principle → name: the case name must be spelled correctly (capitals, punctuation and spacing don't matter). Name → principle: your own wording is fine if it gets the gist; the page suggests a verdict and you can overrule it either way. A wrong answer shows the right one and you must retype it correctly before moving on; the card goes to Practice. Get it right once = Almost; right twice in a row = Done. A miss sends it back to Practice. Progress saves in this browser.</div>`;
@@ -106,25 +106,25 @@ function allList(){const l=allL,q=norm(allQ);let r=[];DATA[l].cards.forEach((c,i
 document.getElementById('alist').innerHTML=r.join('')||'<p>Nothing here.</p>'}
 function pl(c,t){return `<div class="piles"><div class="pile"><b>${c.new}</b>New</div><div class="pile"><b>${c.practice}</b>Practice</div><div class="pile"><b>${c.almost}</b>Almost</div><div class="pile"><b>${c.done}</b>Done</div></div><div class="bar"><i style="width:${100*c.done/t}%"></i></div>`}
 function reset(l){if(!confirm('Reset progress for this lecture?'))return;Object.keys(S).forEach(x=>{if(x.startsWith(l+'|'))delete S[x]});Object.keys(S._m).forEach(x=>{if(x.startsWith(l+'|'))delete S._m[x]});Object.keys(S._s).forEach(x=>{if(x.startsWith(l+'|'))delete S._s[x]});save();home()}
-function rem(l,m){const r=[];DATA[l].cards.forEach((_,i)=>{if(act(l,i)&&pileOf(st(l,m,i))!='done')r.push(i)});return r}
+function rem(l,m){const r=[];DATA[l].cards.forEach((_,i)=>{if(act(l,i)&&(!isS(m)||S._s[sk(l,i)])&&pileOf(st(l,m,i))!='done')r.push(i)});return r}
 function shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function setup(l,m,inc){cur={l,m,batch:null,card:null};const r=rem(l,m).length,tot=nAct(l),useInc=inc||!r;const lab='display:block;margin:8px 0';const cb='transform:scale(1.3);margin-right:8px';
-app.innerHTML=`<div class="card"><button class="g" onclick="home()">← Lectures</button><div class="big">${esc(DATA[l].title)}<br><span style="font-size:15px;font-weight:400">${m=='n2p'?'Name → principle':'Principle → name'} · ${r} not yet Done · ${tot} total</span></div>
+function setup(l,m,inc,star){cur={l,m,star:!!star,batch:null,card:null};const r=rem(l,m+(star?'*':'')).length,tot=star?starred(l).length:nAct(l),useInc=inc||!r;const lab='display:block;margin:8px 0';const cb='transform:scale(1.3);margin-right:8px';
+app.innerHTML=`<div class="card"><button class="g" onclick="home()">← Lectures</button><div class="big">${esc(DATA[l].title)}<br><span style="font-size:15px;font-weight:400">${star?'★ Starred only · ':''}${m=='n2p'?'Name → principle':'Principle → name'} · ${r} not yet Done · ${tot} total</span></div>
 <label style="${lab}"><input type="checkbox" id="shf" checked style="${cb}">Shuffle cards</label>
 <label style="${lab}"><input type="checkbox" id="incd" ${useInc?'checked':''} onchange="sizeBtns()" style="${cb}">Include cards already Done (revision – your Done/Almost progress isn't changed)</label>
 <div class="lbl">How many at a time?</div><div id="szb"></div>
 <div style="margin-top:10px">Custom: <input id="cn" type="number" min="1" value="10" style="width:70px;font-size:15px;padding:6px"> <button onclick="begin(+cn.value||1)">Start</button></div></div>`;sizeBtns()}
-function sizeBtns(){const n=incd.checked?nAct(cur.l):rem(cur.l,cur.m).length;szb.innerHTML=[5,10,15,20,30,50].filter(x=>x<n).map(x=>`<button onclick="begin(${x})">${x} cards</button>`).join('')+(n?`<button class="ok" onclick="begin(${n})">All ${n}</button>`:'<p>Nothing left – tick the box above to revise.</p>')}
+function sizeBtns(){const n=incd.checked?(cur.star?starred(cur.l).length:nAct(cur.l)):rem(cur.l,MM()).length;szb.innerHTML=[5,10,15,20,30,50].filter(x=>x<n).map(x=>`<button onclick="begin(${x})">${x} cards</button>`).join('')+(n?`<button class="ok" onclick="begin(${n})">All ${n}</button>`:'<p>Nothing left – tick the box above to revise.</p>')}
 function begin(n){const e1=document.getElementById('shf'),e2=document.getElementById('incd');if(e1)cur.shuf=e1.checked;if(e2)cur.inc=e2.checked;
-let r=cur.inc?DATA[cur.l].cards.map((_,i)=>i).filter(i=>act(cur.l,i)):rem(cur.l,cur.m);if(!r.length)return;if(cur.shuf!==false)shuf(r);
+let r=cur.inc?DATA[cur.l].cards.map((_,i)=>i).filter(i=>act(cur.l,i)&&(!cur.star||S._s[sk(cur.l,i)])):rem(cur.l,MM());if(!r.length)return;if(cur.shuf!==false)shuf(r);
 cur.batch=r.slice(0,Math.max(1,n));cur.bsize=n;cur.review=!!cur.inc;cur.rs={};cur.card=null;next()}
 function redo(){let b=cur.batch.slice();if(cur.shuf!==false)shuf(b);cur.batch=b;cur.review=true;cur.rs={};cur.card=null;next()}
-function next(){const {l,m}=cur;const cs=DATA[l].cards;
+function next(){const l=cur.l,m=MM();const cs=DATA[l].cards;
 let pools={practice:[],almost:[],new:[]};cur.batch.forEach(i=>{if(!act(l,i))return;const p=pileOf(st(l,m,i));if(p!='done')pools[p].push(i)});
 const all=[...pools.practice,...pools.almost,...pools.new];
 if(!all.length){const r=cur.review?0:rem(l,m).length;const sm=cur.batch.map(i=>cardRow(l,i)).join('');
 let nb=[10,15,20].filter(n=>n<r).map(n=>`<button onclick="begin(${n})">Next ${n}</button>`).join('');
-app.innerHTML=`<div class="card"><div class="big">🎉 Batch complete – ${cur.batch.length} cards Done.</div>${r?`<div class="lbl">${r} left in this lecture</div>${nb}<button class="ok" onclick="begin(${r})">All remaining ${r}</button>`:`<div class="good">${cur.inc?'Revision finished!':cur.review?'Review finished!':'Whole lecture finished!'}</div>`}<button onclick="redo()">🔁 Redo this batch</button><button onclick="setup(${l},'${m}',true)">🔁 Revise whole lecture again</button><button class="g" onclick="home()">Back to lectures</button></div><div class="card"><div class="lbl">Case summaries – star any to revisit, or move to reserve</div>${sm}</div>`;return}
+app.innerHTML=`<div class="card"><div class="big">🎉 Batch complete – ${cur.batch.length} cards Done.</div>${r?`<div class="lbl">${r} left in this lecture</div>${nb}<button class="ok" onclick="begin(${r})">All remaining ${r}</button>`:`<div class="good">${cur.inc?'Revision finished!':cur.review?'Review finished!':'Whole lecture finished!'}</div>`}<button onclick="redo()">🔁 Redo this batch</button><button onclick="setup(${l},'${cur.m}',true,${!!cur.star})">🔁 Revise whole lecture again</button><button class="g" onclick="home()">Back to lectures</button></div><div class="card"><div class="lbl">Case summaries – star any to revisit, or move to reserve</div>${sm}</div>`;return}
 let cand=all.filter(i=>i!==cur.card);if(!cand.length)cand=all;
 let src=pools.new.length?pools.new:pools.practice.length?pools.practice:pools.almost;
 {const f=src.filter(i=>i!==cur.card);if(f.length)src=f}
@@ -132,11 +132,11 @@ cur.card=cur.shuf!==false?src[Math.floor(Math.random()*src.length)]:src[0];cur.p
 function qa(){const c=DATA[cur.l].cards[cur.card];
 if(cur.m=='n2p'){const alts=DATA[cur.l].cards.filter(x=>norm(x.n)==norm(c.n)).map(x=>x.p);return{q:c.n,a:c.p,alts,ql:'Case name',al:'What it proves'}}
 return{q:c.p,a:c.n,alts:[c.n],ql:'Principle',al:'Case name'}}
-function render(extra=''){const {l,m}=cur,c=DATA[l].cards[cur.card],x=qa(),s=st(l,m,cur.card);const t=DATA[l].cards.length;
+function render(extra=''){const l=cur.l,m=MM(),c=DATA[l].cards[cur.card],x=qa(),s=st(l,m,cur.card);const t=DATA[l].cards.length;
 const cn=cur.review?{new:cur.batch.filter(i=>pileOf(st(l,m,i))=='new').length,practice:cur.batch.filter(i=>pileOf(st(l,m,i))=='practice').length,almost:cur.batch.filter(i=>pileOf(st(l,m,i))=='almost').length,done:cur.batch.filter(i=>pileOf(st(l,m,i))=='done').length}:counts(l,m);
 let h=`<div class="card"><div class="row"><button class="g" onclick="home()">← Lectures</button><button class="g" onclick="togVoice()">${S._spk===false?'🔇 Voice off':'🔊 Voice on'}</button><span>${esc(DATA[l].title)} · batch ${cur.batch.filter(i=>pileOf(st(l,m,i))=='done').length}/${cur.batch.length} done</span></div>
 <div class="piles"><div class="pile"><b>${cn.new}</b>New</div><div class="pile"><b>${cn.practice}</b>Practice</div><div class="pile"><b>${cn.almost}</b>Almost</div><div class="pile"><b>${cn.done}</b>Done</div></div></div>
-<div class="card"><div class="row"><div class="lbl">${x.ql} · streak ${s.streak}/2${cur.review?' · review':''}</div><span><button id="starbtn" class="g" onclick="toggleStar()">${S._s[sk(l,cur.card)]?'★ Starred':'☆ Star'}</button><button class="g" onclick="reserveNow()">📥 Reserve</button></span></div><div class="big">${esc(x.q)}</div>`;
+<div class="card"><div class="row"><div class="lbl">${x.ql} · streak ${s.streak}/2${cur.review?' · review':''}${cur.star?' · ★ starred':''}</div><span><button id="starbtn" class="g" onclick="toggleStar()">${S._s[sk(l,cur.card)]?'★ Starred':'☆ Star'}</button><button class="g" onclick="reserveNow()">📥 Reserve</button></span></div><div class="big">${esc(x.q)}</div>`;
 if(cur.phase=='ask'){h+=`<div class="lbl">${x.al}</div><textarea id="ans" autofocus></textarea><br><button onclick="check()">Check (Enter)</button><button class="g" onclick="giveup()">I don't know</button>`}
 else if(cur.phase=='retype'){h+=`<div class="bad"><b>Incorrect.</b>${lastAns?`<div class="lbl" style="margin-top:8px">Your answer</div>${esc(lastAns)}`:''}<div class="lbl" style="margin-top:8px">Correct answer</div>${esc(x.a)}</div>${wrongBox()}${sumBox(c)}<div class="lbl">Retype it correctly to continue</div><textarea id="ans"></textarea>${extra}<br><button onclick="retype()">Submit (Enter)</button>${cur.tried?'<button class="ok" onclick="accept()">No – I spelled it correctly, count it</button>':''}`}
 else if(cur.phase=='wrong'){h+=`<div class="bad"><b>This doesn't look right.</b>${lastAns?`<div class="lbl" style="margin-top:8px">Your answer</div>${esc(lastAns)}`:''}<div class="lbl" style="margin-top:8px">Correct answer</div>${esc(x.a)}</div>${sumBox(c)}<button class="ok" onclick="accept()">No – it's correct, continue</button><button onclick="next()">Continue (counts as wrong)</button>`}
@@ -151,13 +151,13 @@ if(!f){outer:for(const L of DATA){for(const c of L.cards){if(norm(c.n)==q){f=c;b
 return f?`<div class="bad" style="background:#fff7e6;border-color:#d4a017"><div class="lbl">The case you typed</div><b>${esc(f.n)}</b><br><span style="font-size:13px">Listed under: ${esc(f.a||'')}</span><br>${esc(f.u)}<br><i>It proves: ${esc(f.p)}</i></div>`:''}
 function sumBox(c){return `<div class="good" style="background:#eef2ff;border-color:#3a5bd9"><div class="lbl">Listed under</div><b>${esc(c.a||'')}</b><div class="lbl" style="margin-top:8px">Case</div><b>${esc(c.n)}</b><br>${esc(c.u)}<br><i>It proves: ${esc(c.p)}</i>${c.w?'<div style="font-size:13px;color:#8a6d00;margin-top:6px">⚠ Case facts not confirmed – check your notes.</div>':''}<br><button class="g" onclick="speak(DATA[cur.l].cards[cur.card],true)">🔊 Replay</button></div>`}
 function ok(v){const x=qa();return [x.a,...x.alts].some(a=>norm(a)==norm(v))}
-function check(){const v=ans.value;lastAns=v;const s=st(cur.l,cur.m,cur.card);const key=k(cur.l,cur.m,cur.card);cur.prev=s.streak;cur.tried=true;
+function check(){const v=ans.value;lastAns=v;const s=st(cur.l,MM(),cur.card);const key=k(cur.l,MM(),cur.card);cur.prev=s.streak;cur.tried=true;
 if(cur.m=='n2p'?gist(v):ok(v)){setS(key,Math.min(2,s.streak+1),0);save();cur.phase='ok';render()}
 else{setS(key,0,1);save();cur.phase=cur.m=='n2p'?'wrong':'retype';render()}}
-function giveup(){lastAns='';cur.tried=false;const key=k(cur.l,cur.m,cur.card);setS(key,0,1);save();cur.phase=cur.m=='n2p'?'wrong':'retype';render()}
+function giveup(){lastAns='';cur.tried=false;const key=k(cur.l,MM(),cur.card);setS(key,0,1);save();cur.phase=cur.m=='n2p'?'wrong':'retype';render()}
 function retype(){if(ok(ans.value))next();else render('<div style="color:#c0392b">Not quite – check spelling and try again.</div>')}
-function accept(){const key=k(cur.l,cur.m,cur.card);setS(key,Math.min(2,(cur.prev||0)+1),-1);save();cur.tried=false;if(cur.m=='n2p'){next()}else{cur.phase='ok';render()}}
-function override(){cur.tried=false;const key=k(cur.l,cur.m,cur.card);setS(key,0,1);save();cur.phase=cur.m=='n2p'?'wrong':'retype';render()}
+function accept(){const key=k(cur.l,MM(),cur.card);setS(key,Math.min(2,(cur.prev||0)+1),-1);save();cur.tried=false;if(cur.m=='n2p'){next()}else{cur.phase='ok';render()}}
+function override(){cur.tried=false;const key=k(cur.l,MM(),cur.card);setS(key,0,1);save();cur.phase=cur.m=='n2p'?'wrong':'retype';render()}
 document.addEventListener('keydown',e=>{if(!cur||!cur.phase||e.key!='Enter'||e.shiftKey)return;
 if(cur.phase=='ask'){e.preventDefault();check()}else if(cur.phase=='retype'){e.preventDefault();retype()}else if(cur.phase=='ok'||cur.phase=='wrong'){e.preventDefault();next()}});
 const SEED='stars-2026-12-22';if(S._seed!==SEED){DATA.forEach((L,l)=>L.cards.forEach((c,i)=>{if(c.star&&!S._s[sk(l,i)])S._s[sk(l,i)]=1}));S._seed=SEED;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
